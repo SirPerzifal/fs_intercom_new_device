@@ -1022,14 +1022,13 @@ export class WebRtcService extends ApiService {
       console.log(navigator);
       console.log('Stopping Intercom activities to release camera hardware...');
 
-      let audio = {
+      const audio = {
         echoCancellation: true,
         noiseSuppression: true,
         autoGainControl: true,
         sampleRate: 44100,
         channelCount: 1
-      }
-      console.log('Get audio constraint...');
+      };
 
       try {
         await Intercom.stopApproachDetection();
@@ -1040,16 +1039,38 @@ export class WebRtcService extends ApiService {
         console.error("Error stopping Intercom:", e);
       }
 
-      // this.presentToast('Checking camera list...', 'dark');
-      console.log('Checking available media devices...');
-      let constraints = {
+      // Allow native camera driver to release hardware before WebView opens it
+      await new Promise(resolve => setTimeout(resolve, 800));
+
+      let videoConstraint: boolean | MediaTrackConstraints = false;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(d => d.kind === 'videoinput');
+        if (videoDevices.length > 0) {
+          const preferredCamera = videoDevices[videoDevices.length - 1];
+          videoConstraint = preferredCamera.deviceId
+            ? { deviceId: { ideal: preferredCamera.deviceId } }
+            : true;
+        }
+      } catch (devErr) {
+        console.warn('Could not enumerate video devices, trying default video:', devErr);
+        videoConstraint = true;
+      }
+
+      const constraints: MediaStreamConstraints = {
+        video: videoConstraint,
         audio: audio
       };
 
       console.log('Requesting media permissions with constraints:', constraints);
-      this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
+      try {
+        this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (videoErr) {
+        console.warn('Video getUserMedia failed, falling back to audio-only:', videoErr);
+        this.localStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: audio });
+      }
+
       if (!this.localStream) {
-        // this.presentToast('Failed to proess audio/video media stream.', 'danger');
         console.error('Failed to get media stream');
         return false;
       }
@@ -1060,6 +1081,7 @@ export class WebRtcService extends ApiService {
       if (error instanceof Error) {
         errMsg = `${error.name}: ${error.message}`;
       }
+      console.error('startLocalStream error:', errMsg);
       return false;
     }
   }
