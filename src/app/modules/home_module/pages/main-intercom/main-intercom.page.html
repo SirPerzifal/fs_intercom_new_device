@@ -1,8 +1,14 @@
 <ion-content [fullscreen]="true" class="flex flex-col justify-between">
-  <!-- Invisible Secret Touch Zone: 6 taps to Toggle Home App Lock/Unlock -->
-  <div (click)="onSecretCornerTap()"
+  <!-- Invisible Touch Zone (Left): 6 taps to Toggle System & Navigation Bars -->
+  <div (click)="onLeftCornerTap()"
     class="fixed top-0 left-0 w-28 h-28 z-[99999] opacity-0 select-none pointer-events-auto cursor-pointer"
-    title="Secret Kiosk Toggle">
+    title="Toggle System Bars">
+  </div>
+
+  <!-- Invisible Touch Zone (Right): 6 taps to Open Android Settings -->
+  <div (click)="onSecretCornerTap()"
+    class="fixed top-0 right-0 w-28 h-28 z-[99999] opacity-0 select-none pointer-events-auto cursor-pointer"
+    title="Open Settings">
   </div>
 
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)" style="z-index: 999;" pullFactor="0.3" pullMin="40"
@@ -197,70 +203,72 @@
         </div>
       </div>
     </div>
-    <div class="flex flex-col justify-center items-center space-y-4 h-[30%] w-full">
-      <div class="flex flex-row justify-center items-end space-y-2 text-2xl font-bold w-full">
-        <div>
-          {{ currentDate }}
-        </div>
-        <div>
-          &nbsp;-&nbsp;
-        </div>
-        <div>
-          {{ currentTime }}
-        </div>
-      </div>
-      <div
-        class="w-4/5 bg-[#E6F0E5] h-full rounded-lg flex flex-col items-center justify-center text-5xl font-bold p-4">
-        <div class="text-center w-full">
-          {{ functionMain.returnNone(facilityInfo.room_name) }}
-        </div>
-      </div>
-    </div>
-
-    <div class="w-4/5 flex flex-col items-center justify-center my-auto space-y-4">
-      <div class="w-full flex flex-row items-center justify-between gap-4">
-        <!-- Face Recognition Button (Left) -->
-        <div
-          class="flex-1 min-w-0 h-24 bg-[#E6F0E5] hover:bg-[#c0c9bf] active:bg-[#a7d7af] flex flex-row items-center justify-center shadow-lg cursor-pointer rounded-xl transition-all px-2 py-2"
-          (click)="openScanRecognitionModal()">
-          <div class="w-1/5 flex justify-center items-center p-1">
-            <fa-icon [icon]="faSmile"
-              class="flex flex-col justify-center items-center text-4xl sm:text-5xl text-[var(--ion-color-primary)]">
-            </fa-icon>
+    <div class="flex flex-col justify-center items-center w-full h-[40%]">
+      <div class="flex flex-col justify-center items-center space-y-4 h-[80%] w-full mb-4">
+        <div class="flex flex-row justify-center items-end space-y-2 text-2xl font-bold w-full">
+          <div>
+            {{ currentDate }}
           </div>
-          <div class="w-3/5 p-1">
-            <div class="text-2xl sm:text-xl font-bold text-gray-800 leading-tight">
-              Face Recognition
+          <div>
+            &nbsp;-&nbsp;
+          </div>
+          <div>
+            {{ currentTime }}
+          </div>
+        </div>
+        <div
+          class="w-4/5 bg-[#E6F0E5] h-full rounded-lg flex flex-col items-center justify-center text-5xl font-bold p-4">
+          <div class="text-center w-full">
+            {{ functionMain.returnNone(facilityInfo.room_name) }}
+          </div>
+        </div>
+      </div>
+  
+      <div class="w-4/5 flex flex-col items-center justify-center space-y-4">
+        <div class="w-full flex flex-row items-center justify-between gap-4">
+          <!-- Face Recognition Button (Left) -->
+          <div
+            class="flex-1 min-w-0 h-24 bg-[#E6F0E5] hover:bg-[#c0c9bf] active:bg-[#a7d7af] flex flex-row items-center justify-center shadow-lg cursor-pointer rounded-xl transition-all px-2 py-2"
+            (click)="openScanRecognitionModal()">
+            <div class="w-1/5 flex justify-center items-center p-1">
+              <fa-icon [icon]="faSmile"
+                class="flex flex-col justify-center items-center text-4xl sm:text-5xl text-[var(--ion-color-primary)]">
+              </fa-icon>
+            </div>
+            <div class="w-3/5 p-1">
+              <div class="text-2xl sm:text-xl font-bold text-gray-800 leading-tight">
+                Face Recognition
+              </div>
             </div>
           </div>
+  
+          <!-- Status Button (Right) -->
+          <div
+            class="flex-1 min-w-0 h-24 text-white bg-[var(--ion-color-success-tint)] rounded-xl flex flex-col justify-center items-center text-2xl font-bold shadow-lg"
+            *ngIf="!currentBook && !isBookLoading">
+            VACANT
+          </div>
+  
+          <div
+            class="flex-1 min-w-0 h-24 text-white bg-[var(--ion-color-danger-tint)] rounded-xl flex flex-col justify-center items-center text-2xl font-bold shadow-lg"
+            *ngIf="currentBook && !isBookLoading">
+            OCCUPIED
+          </div>
+  
+          <div
+            class="flex-1 min-w-0 h-24 text-white bg-[var(--ion-color-warning-tint)] rounded-xl flex flex-col justify-center items-center shadow-lg"
+            *ngIf="isBookLoading">
+            <ion-spinner name="crescent" color="light"></ion-spinner>
+          </div>
         </div>
-
-        <!-- Status Button (Right) -->
-        <div
-          class="flex-1 min-w-0 h-24 text-white bg-[var(--ion-color-success-tint)] rounded-xl flex flex-col justify-center items-center text-2xl font-bold shadow-lg"
-          *ngIf="!currentBook && !isBookLoading">
-          VACANT
-        </div>
-
-        <div
-          class="flex-1 min-w-0 h-24 text-white bg-[var(--ion-color-danger-tint)] rounded-xl flex flex-col justify-center items-center text-2xl font-bold shadow-lg"
+  
+        <!-- Booking Info below both buttons -->
+        <div class="w-full text-center text-2xl font-bold text-gray-800"
           *ngIf="currentBook && !isBookLoading">
-          OCCUPIED
+          Booked By {{ functionMain.returnNone(currentBook.booked_by) }} at {{
+          functionMain.formatHours(currentBook.start_datetime) }} - {{ functionMain.formatHours(currentBook.stop_datettime)
+          }}
         </div>
-
-        <div
-          class="flex-1 min-w-0 h-24 text-white bg-[var(--ion-color-warning-tint)] rounded-xl flex flex-col justify-center items-center shadow-lg"
-          *ngIf="isBookLoading">
-          <ion-spinner name="crescent" color="light"></ion-spinner>
-        </div>
-      </div>
-
-      <!-- Booking Info below both buttons -->
-      <div class="w-full text-center text-2xl font-bold text-gray-800"
-        *ngIf="currentBook && !isBookLoading">
-        Booked By {{ functionMain.returnNone(currentBook.booked_by) }} at {{
-        functionMain.formatHours(currentBook.start_datetime) }} - {{ functionMain.formatHours(currentBook.stop_datettime)
-        }}
       </div>
     </div>
     <div class="h-[19%] w-full flex flex-col justify-between items-center">

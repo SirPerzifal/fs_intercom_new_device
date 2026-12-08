@@ -43,13 +43,14 @@ export class MainIntercomPage implements OnInit {
     this.initializeBackButtonHandling();
   }
 
-  version = '(HF-3.1.6)'
+  version = '(HF-3.1.7)'
   faWifi = faWifi;
   networkStatus: 'connected' | 'connecting' | 'disconnected' = 'connecting';
   private networkSub!: Subscription;
   private secretTapCount = 0;
   private secretTapTimeout: any = null;
-  isAppLocked = true;
+  private leftTapCount = 0;
+  private leftTapTimeout: any = null;
 
   ngOnInit() {
     // this.openScanRecognitionModal()
@@ -67,7 +68,7 @@ export class MainIntercomPage implements OnInit {
     this.getCurrentConfig()
     // ADD: Setup face recognition listeners
     this.setupFaceRecognitionListeners();
-    this.checkAppLockStatus();
+
   }
 
   // ADD: Face recognition setup
@@ -218,15 +219,6 @@ export class MainIntercomPage implements OnInit {
   }
 
   
-  async checkAppLockStatus() {
-    try {
-      const res = await this.webRtc.getHomeAppLockStatus();
-      this.isAppLocked = res?.isLocked ?? true;
-    } catch (e) {
-      this.isAppLocked = true;
-    }
-  }
-
   onSecretCornerTap() {
     this.secretTapCount++;
     if (this.secretTapTimeout) {
@@ -239,23 +231,37 @@ export class MainIntercomPage implements OnInit {
     if (this.secretTapCount >= 6) {
       this.secretTapCount = 0;
       clearTimeout(this.secretTapTimeout);
-      // this.toggleAppLock();
-      this.onOpenSettings()
+      this.onOpenSettings();
     }
   }
 
-  async toggleAppLock() {
+  onLeftCornerTap() {
+    this.leftTapCount++;
+    if (this.leftTapTimeout) {
+      clearTimeout(this.leftTapTimeout);
+    }
+    this.leftTapTimeout = setTimeout(() => {
+      this.leftTapCount = 0;
+    }, 2000);
+
+    if (this.leftTapCount >= 6) {
+      this.leftTapCount = 0;
+      clearTimeout(this.leftTapTimeout);
+      this.toggleSystemBars();
+    }
+  }
+
+  async toggleSystemBars() {
     try {
-      const res = await this.webRtc.toggleHomeAppLock();
-      this.isAppLocked = res?.isLocked ?? true;
-      if (this.isAppLocked) {
-        this.functionMain.presentToast('Kiosk LOCKED — Select "IFS360 Intercom" as Home App in the dialog', 'warning', 'bottom');
+      const res = await this.webRtc.toggleSystemBars();
+      if (res?.isHidden) {
+        this.functionMain.presentToast('System bars hidden & locked', 'warning', 'bottom');
       } else {
-        this.functionMain.presentToast('Kiosk UNLOCKED — Select another launcher in the dialog', 'success', 'bottom');
+        this.functionMain.presentToast('System bars restored to normal', 'success', 'bottom');
       }
     } catch (e) {
-      console.error('Error toggling app lock:', e);
-      this.functionMain.presentToast('Failed to toggle Kiosk Mode', 'danger', 'bottom');
+      console.error('Error toggling system bars:', e);
+      this.functionMain.presentToast('Failed to toggle system bars', 'danger', 'bottom');
     }
   }
 

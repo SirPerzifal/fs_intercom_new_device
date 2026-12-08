@@ -74,6 +74,7 @@ public class MainActivity extends BridgeActivity {
         smdt = SmdtManagerNew.getInstance(this);
 
         checkAndRequestFacePermissions();
+        checkAndRequestBootPermissions();
         startLogcatLogging();
 
         // 🚀 Pre-initialize Megvii FacePass SDK saat Intercom menyala/booting
@@ -96,53 +97,66 @@ public class MainActivity extends BridgeActivity {
             Log.e(TAG, "Failed to initialize BleDoorAccessManager: " + e.getMessage(), e);
         }
 
-        hideSystemUI();
+        setSystemBarsHidden(true);
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus && isKioskLocked) {
+        if (hasFocus && isSystemBarsHidden) {
             hideSystemUI();
         }
     }
 
     
-    private boolean isKioskLocked = true;
+    private boolean isSystemBarsHidden = true;
 
-    public boolean isKioskLocked() {
-        return isKioskLocked;
+    public boolean toggleSystemBars() {
+        if (smdt == null) {
+            smdt = SmdtManagerNew.getInstance(this);
+        }
+        try {
+            if (smdt != null) {
+                int currentNavState = smdt.disp_getNavigationBar();
+                isSystemBarsHidden = (currentNavState == 1);
+            } else {
+                isSystemBarsHidden = !isSystemBarsHidden;
+            }
+        } catch (Exception e) {
+            isSystemBarsHidden = !isSystemBarsHidden;
+        }
+
+        setSystemBarsHidden(isSystemBarsHidden);
+        return isSystemBarsHidden;
     }
 
-    public void setKioskLocked(boolean locked) {
-        this.isKioskLocked = locked;
+    public void setSystemBarsHidden(boolean hide) {
+        this.isSystemBarsHidden = hide;
+        boolean enableBar = !hide;
+
+        try {
+            if (smdt == null) {
+                smdt = SmdtManagerNew.getInstance(this);
+            }
+            if (smdt != null) {
+                int r1 = smdt.disp_setStatusBar(enableBar);
+                int r2 = smdt.disp_setNavigationBar(enableBar);
+                int r3 = smdt.disp_setStatusBarDrag(enableBar);
+                int r4 = smdt.disp_setGestureBar(enableBar);
+                Log.i(TAG, ">>> [SMDT-BARS] setSystemBarsHidden(" + hide + ") -> enable=" + enableBar
+                        + " | status=" + r1 + ", nav=" + r2 + ", drag=" + r3 + ", gesture=" + r4);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, ">>> [SMDT-BARS-ERROR] Failed to toggle SMDT display bars: " + e.getMessage(), e);
+        }
+
         runOnUiThread(() -> {
-            if (locked) {
+            if (hide) {
                 hideSystemUI();
             } else {
                 showSystemUI();
             }
-            // Show home chooser dialog so user can switch launcher
-            showHomeChooser();
         });
-    }
-
-    public void showHomeChooser() {
-        try {
-            // Clear current preferred home so chooser dialog always appears
-            getPackageManager().clearPackagePreferredActivities(getPackageName());
-
-            Intent homeIntent = new Intent(Intent.ACTION_MAIN);
-            homeIntent.addCategory(Intent.CATEGORY_HOME);
-            homeIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-            Intent chooser = Intent.createChooser(homeIntent, "Select Home App");
-            chooser.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(chooser);
-            Log.i(TAG, "showHomeChooser: dialog launched, isKioskLocked=" + isKioskLocked);
-        } catch (Exception e) {
-            Log.e(TAG, "showHomeChooser failed: " + e.getMessage());
-        }
     }
 
     public void showSystemUI() {
@@ -226,6 +240,26 @@ public class MainActivity extends BridgeActivity {
                     startActivity(intent);
                 } catch (Exception ignored) {
                 }
+            }
+        }
+    }
+
+    private void checkAndRequestBootPermissions() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            if (!android.provider.Settings.canDrawOverlays(this)) {
+                try {
+                    setSystemBarsHidden(false);
+                    android.content.Intent intent = new android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+                    intent.addCategory("android.intent.category.DEFAULT");
+                    intent.setData(android.net.Uri.parse("package:" + getPackageName()));
+                    startActivityForResult(intent, 6369);
+                } catch (Exception ignored) {
+                }
+            }
+            if (checkSelfPermission(android.Manifest.permission.RECEIVE_BOOT_COMPLETED)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.RECEIVE_BOOT_COMPLETED}, 6369);
             }
         }
     }

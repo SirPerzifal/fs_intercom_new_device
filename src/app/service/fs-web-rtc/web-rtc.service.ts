@@ -49,8 +49,8 @@ interface IntercomPlugin {
   getEnrolledFaces(): Promise<{ faces: { id: string; name: string }[] }>;
   reinitializeQrScanner(): Promise<{ success: boolean }>;
   reinitializeCardReader(): Promise<{ success: boolean }>;
-  toggleHomeAppLock(): Promise<{ isLocked: boolean }>;
-  getHomeAppLockStatus(): Promise<{ isLocked: boolean }>;
+  toggleSystemBars(): Promise<{ isHidden: boolean }>;
+
 }
 
 const Ringtone = registerPlugin<RingtonePlugin>('Ringtone', {
@@ -673,12 +673,8 @@ export class WebRtcService extends ApiService {
     return await Intercom.reinitializeCardReader();
   }
 
-  async toggleHomeAppLock(): Promise<{ isLocked: boolean }> {
-    return await Intercom.toggleHomeAppLock();
-  }
-
-  async getHomeAppLockStatus(): Promise<{ isLocked: boolean }> {
-    return await Intercom.getHomeAppLockStatus();
+  async toggleSystemBars(): Promise<{ isHidden: boolean }> {
+    return await Intercom.toggleSystemBars();
   }
 
   async stopRingtoneRtc(is_remote: boolean = false) {

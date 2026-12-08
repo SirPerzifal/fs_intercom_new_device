@@ -196,26 +196,12 @@ public class IntercomPlugin extends Plugin {
 
     
     @PluginMethod
-    public void toggleHomeAppLock(PluginCall call) {
+    public void toggleSystemBars(PluginCall call) {
         MainActivity activity = (MainActivity) getActivity();
         if (activity != null) {
-            boolean current = activity.isKioskLocked();
-            boolean newStatus = !current;
-            activity.setKioskLocked(newStatus);
+            boolean isHidden = activity.toggleSystemBars();
             JSObject ret = new JSObject();
-            ret.put("isLocked", newStatus);
-            call.resolve(ret);
-        } else {
-            call.reject("MainActivity instance is null");
-        }
-    }
-
-    @PluginMethod
-    public void getHomeAppLockStatus(PluginCall call) {
-        MainActivity activity = (MainActivity) getActivity();
-        if (activity != null) {
-            JSObject ret = new JSObject();
-            ret.put("isLocked", activity.isKioskLocked());
+            ret.put("isHidden", isHidden);
             call.resolve(ret);
         } else {
             call.reject("MainActivity instance is null");
@@ -226,6 +212,10 @@ public class IntercomPlugin extends Plugin {
     public void openSettings(PluginCall call) {
         Log.d(TAG, "openSettings() called from JS");
         try {
+            MainActivity activity = (MainActivity) getActivity();
+            if (activity != null) {
+                activity.setSystemBarsHidden(false);
+            }
             android.content.Intent intent = new android.content.Intent(android.provider.Settings.ACTION_SETTINGS);
             intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);

@@ -1,7 +1,14 @@
 <ion-content [fullscreen]="true" class="vms-body flex flex-col justify-between">
-  <div (click)="onSecretCornerTap()"
+  <!-- Invisible Touch Zone (Left): 6 taps to Toggle System & Navigation Bars -->
+  <div (click)="onLeftCornerTap()"
     class="fixed top-0 left-0 w-28 h-28 z-[99999] opacity-0 select-none pointer-events-auto cursor-pointer"
-    title="Secret Kiosk Toggle">
+    title="Toggle System Bars">
+  </div>
+
+  <!-- Invisible Touch Zone (Right): 6 taps to Open Android Settings -->
+  <div (click)="onSecretCornerTap()"
+    class="fixed top-0 right-0 w-28 h-28 z-[99999] opacity-0 select-none pointer-events-auto cursor-pointer"
+    title="Open Settings">
   </div>
   <div class="flex flex-col items-center justify-center h-full w-full">
     <div class="absolute top-2 right-2">
